@@ -58,6 +58,7 @@ class StationDataStorageResource(resource.Resource):
                 self.coap_client
                 and self.dt_secret
                 and sensor_data.station_id in self.dt_station_mapping
+                and sensor_data.scd41_d is not None
             ):
                 try:
                     AiqDataCoapForwarder.forward_aiq_data(
