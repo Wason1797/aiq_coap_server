@@ -102,7 +102,9 @@ async def command_summary_handler(message: Message, command: CommandObject):
     if command.args:
         cmd_args = command.args.split()
         if len(cmd_args) > 1:
-            await message.answer("Incorrect number of arguments, only station_id is needed")
+            await message.answer(
+                "Incorrect number of arguments, only station_id is needed"
+            )
             return
 
         try:
@@ -137,7 +139,9 @@ async def command_summary_station_handler(message: Message, command: CommandObje
 
 @ManagementBot.dispatcher.message(Command("br_summary"))
 @ManagementBot.validate_command
-async def command_summary_border_router_handler(message: Message, command: CommandObject):
+async def command_summary_border_router_handler(
+    message: Message, command: CommandObject
+):
     callback = ManagementBot.get_command(command.command)
     try:
         result = await callback()

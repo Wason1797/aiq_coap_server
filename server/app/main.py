@@ -36,7 +36,12 @@ async def main() -> None:
     log.info("Initializing DB resources")
     PostgresqlConnector.init_db(EnvManager.get_main_db_url())
     MysqlConnector.init_db(EnvManager.get_backup_db_url())
-    ManagementBot.init_bot(EnvManager.BOT_TOKEN, EnvManager.get_allowed_users(), EnvManager.get_notification_user())
+    if EnvManager.BOT_TOKEN:
+        ManagementBot.init_bot(
+            EnvManager.BOT_TOKEN,
+            EnvManager.get_allowed_users(),
+            EnvManager.get_notification_user(),
+        )
     PayloadValidator.init_validator(EnvManager.SECRET_KEY)
 
     log.info("Initializing COAP resources")
@@ -50,17 +55,29 @@ async def main() -> None:
     aiq_data_resource = None
 
     if EnvManager.is_main_server():
+        coap_client = (
+            CoapClient.get_instance(EnvManager.DIGITAL_TWIN_URL, main_coap_context)
+            if EnvManager.DIGITAL_TWIN_URL
+            else None
+        )
         aiq_data_resource = StationDataStorageResource(
             PostgresqlConnector.get_session,
             MysqlConnector.get_session,
             PayloadValidator,
             EnvManager.SEVRER_INSTANCE_ID,
             EnvManager.allow_backups(),
+            EnvManager.DIGITAL_TWIN_SECRET,
+            EnvManager.DIGITAL_TWIN_STATION_MAPPING,
+            coap_client,
         )
 
     else:
-        assert EnvManager.MAIN_SERVER_URI, "Border Routers need MAIN_SERVER_URI to be valid"
-        main_coap_client = CoapClient.get_instance(EnvManager.MAIN_SERVER_URI, main_coap_context)
+        assert (
+            EnvManager.MAIN_SERVER_URI
+        ), "Border Routers need MAIN_SERVER_URI to be valid"
+        main_coap_client = CoapClient.get_instance(
+            EnvManager.MAIN_SERVER_URI, main_coap_context
+        )
         aiq_data_resource = StationDataForwarderResource(
             MysqlConnector.get_session,
             PayloadValidator,
@@ -75,25 +92,47 @@ async def main() -> None:
     # Register bot commands to manage border routers and main server
     if EnvManager.is_main_server():
         log.info("Initializing Telegram BOT Commands")
-        ManagementBot.register_commad("data_summary", partial(AiqDataManager.get_summary, PostgresqlConnector.get_session))
-        ManagementBot.register_commad("station_summary", partial(StationManager.get_station_summary, PostgresqlConnector.get_session))
         ManagementBot.register_commad(
-            "register_station",
-            partial(StationManager.register_sensor_station, PostgresqlConnector.get_session, MysqlConnector.get_session),
+            "data_summary",
+            partial(AiqDataManager.get_summary, PostgresqlConnector.get_session),
         )
         ManagementBot.register_commad(
-            "br_summary", partial(BorderRouterManager.get_border_router_summary, PostgresqlConnector.get_session)
+            "station_summary",
+            partial(
+                StationManager.get_station_summary, PostgresqlConnector.get_session
+            ),
+        )
+        ManagementBot.register_commad(
+            "register_station",
+            partial(
+                StationManager.register_sensor_station,
+                PostgresqlConnector.get_session,
+                MysqlConnector.get_session,
+            ),
+        )
+        ManagementBot.register_commad(
+            "br_summary",
+            partial(
+                BorderRouterManager.get_border_router_summary,
+                PostgresqlConnector.get_session,
+            ),
         )
         ManagementBot.register_commad(
             "register_br",
-            partial(BorderRouterManager.register_border_router, PostgresqlConnector.get_session, MysqlConnector.get_session),
+            partial(
+                BorderRouterManager.register_border_router,
+                PostgresqlConnector.get_session,
+                MysqlConnector.get_session,
+            ),
         )
 
     log.info("Starting AIQ Server")
     asyncio.get_running_loop().add_signal_handler(signal.SIGINT, lambda: sys.exit(0))
     try:
         main_coap_context.serversite = server
-        if EnvManager.is_main_server():  # Only one instance of the bot can run at the time
+        if (
+            EnvManager.is_main_server() and EnvManager.BOT_TOKEN
+        ):  # Only one instance of the bot can run at the time
             await ManagementBot.start_polling()
 
         await asyncio.get_running_loop().create_future()

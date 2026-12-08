@@ -10,18 +10,18 @@ class AiqDataCoapForwarder:
     background_tasks: set = set()
 
     @classmethod
-    def forward_aiq_data(cls, coap_client: CoapClient, data: str, border_router_id: int) -> asyncio.Task:
+    def forward_aiq_data(cls, coap_client: CoapClient, data: str) -> asyncio.Task:
         async def forward_data_task() -> None:
             try:
-                log.info("Forwarding")
-                response = await coap_client.put_payload(f"{data}|{border_router_id}")
+                response = await coap_client.put_payload(data)
                 await asyncio.sleep(0.01)
                 log.info(f"Forwarded {response.code}, {response.payload}")
-            except Exception as ex:
+            except Exception:
                 log.exception("Error while forwarding payload")
-                raise ex
 
-        task = asyncio.create_task(forward_data_task())  # Schedule the task in the background
+        task = asyncio.create_task(
+            forward_data_task()
+        )  # Schedule the task in the background
         cls.background_tasks.add(task)
         task.add_done_callback(cls.background_tasks.discard)
         return task

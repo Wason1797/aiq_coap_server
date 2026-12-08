@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
 
 class SensorData(BaseModel):
@@ -49,3 +49,16 @@ class AiqDataFromStation(BaseModel):
     bme688_d: Optional[BME688Data] = None
     sfa30_d: Optional[SFA30Data] = None
     station_id: int
+
+
+class BatteryData(BaseModel):
+    mV: int
+
+
+class AiqDataForDigitalTwin(BaseModel):
+    scd41_d: SCD41Data | None
+    battery_d: BatteryData
+
+    station_id: int
+
+    token: str

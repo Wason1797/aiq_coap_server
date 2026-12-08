@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     POSTGRESQL_DB_URL: str
     MYSQL_DB_URL: str
     ALLOWED_BOT_USERS: str
-    BOT_TOKEN: str
+    BOT_TOKEN: str | None = None
     SECRET_KEY: str
     STATION_TYPE: StationType
     VERSION: str
@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     MAIN_SERVER_URI: Optional[str] = None
     BIND: Optional[str] = None
     EMPTY_ACK_DELAY: float = 2.0
+    DIGITAL_TWIN_URL: str | None = None
+    DIGITAL_TWIN_SECRET: str | None = None
+    DIGITAL_TWIN_STATION_MAPPING: dict[int, int] = {4: 9}
 
     model_config = SettingsConfigDict(env_file=".env")
 

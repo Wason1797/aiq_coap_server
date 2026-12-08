@@ -39,7 +39,7 @@ class StationDataForwarderResource(resource.Resource):
             sensor_data = cast(AiqDataFromStation, validated_payload.data)
             border_router_id = validated_payload.border_router_id or self.server_instance_id
 
-            AiqDataCoapForwarder.forward_aiq_data(self.coap_client, payload, border_router_id)
+            AiqDataCoapForwarder.forward_aiq_data(self.coap_client, f"{payload}|{border_router_id}")
 
             if self.allow_backups:
                 await AiqDataManager.save_sensor_data(self.backup_session, sensor_data, border_router_id)
