@@ -2,7 +2,7 @@ name: Deploy to main server using ssh
 on:
   push:
     branches:
-      - main
+      - deploy
 
 jobs:
   build:
